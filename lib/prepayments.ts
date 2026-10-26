@@ -128,12 +128,15 @@ export function buildPrepaymentRegister(
     // month of cost, so it does not count towards months charged.
     const monthsCharged = mine.filter((c) => Number(c.amount) > 0).length;
 
-    // The term runs from the first month charged where there is one: a term can
-    // commence before the invoice that brought it onto the books.
+    // A term can commence before the invoice that brought it onto the books, so
+    // the recorded start wins; failing that, the first month charged, and only
+    // then the invoice date.
     const periods = (chargesByExpense.get(e.id) ?? [])
       .map((c) => monthStart(c.period))
       .sort();
-    const commences = term ? (periods[0] ?? monthStart(e.expense_date)) : null;
+    const commences = term
+      ? monthStart(e.subscription_start || periods[0] || e.expense_date)
+      : null;
 
     const schedule = term && commences
       ? spreadOverMonths(amount, term, commences)

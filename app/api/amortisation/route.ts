@@ -36,7 +36,8 @@ export async function GET(req: Request) {
 //
 // One journal per month, with a line pair per prepayment, so the ledger reads
 // as one month-end entry rather than a scatter of tiny ones.
-// Body: { through, accounts?: { <expense id>: "<account code>" } }
+// Body: { through, accounts?: { <expense id>: "<account code>" },
+//          starts?: { <expense id>: "YYYY-MM-DD" } }
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const asked = String(body.through ?? today());
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "A valid month is required." }, { status: 400 });
   const through = monthStart(asked);
   const chosen = (body.accounts ?? {}) as Record<string, string>;
+  const starts = (body.starts ?? {}) as Record<string, string>;
 
   const supabase = createAdminClient();
 
@@ -53,6 +55,22 @@ export async function POST(req: Request) {
     await supabase
       .from("expenses")
       .update({ amortisation_account: String(code).trim() })
+      .eq("id", expenseId);
+  }
+
+  // The month the term commences, when it is not the month of the invoice.
+  // Stored before the schedule is read, so the charge rates off the right month.
+  for (const [expenseId, raw] of Object.entries(starts)) {
+    if (!raw) continue;
+    const d = String(raw).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d))
+      return NextResponse.json(
+        { error: `${d} is not a date the term could start on.` },
+        { status: 400 },
+      );
+    await supabase
+      .from("expenses")
+      .update({ subscription_start: d })
       .eq("id", expenseId);
   }
 

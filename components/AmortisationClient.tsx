@@ -16,6 +16,8 @@ type Row = {
   purchaseJournalId: string | null;
   expenseAccount: string | null;
   expenseAccountIsChosen: boolean;
+  startDate: string;
+  startIsChosen: boolean;
   outstanding: { period: string; amount: number }[];
   outstandingTotal: number;
   blocked: string | null;
@@ -34,6 +36,7 @@ export function AmortisationClient() {
   const [data, setData] = useState<Data | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [startsSet, setStartsSet] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,7 +85,11 @@ export function AmortisationClient() {
     const res = await fetch("/api/amortisation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ through: `${month}-01`, accounts: chosen }),
+      body: JSON.stringify({
+        through: `${month}-01`,
+        accounts: chosen,
+        starts: startsSet,
+      }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
@@ -98,6 +105,7 @@ export function AmortisationClient() {
       } in the Ledger.`,
     );
     setChosen({});
+    setStartsSet({});
     await load();
   }
 
@@ -191,6 +199,7 @@ export function AmortisationClient() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Prepayment</th>
                   <th className="px-4 py-3 font-medium">Term</th>
+                  <th className="px-4 py-3 font-medium">Starts</th>
                   <th className="px-4 py-3 text-right font-medium">Per month</th>
                   <th className="px-4 py-3 text-right font-medium">Charged</th>
                   <th className="px-4 py-3 text-right font-medium">In prepaid</th>
@@ -245,6 +254,33 @@ export function AmortisationClient() {
                             last charge {monthLabel(last.period)}
                           </div>
                         )}
+                      </td>
+                      {/* A term can commence before the invoice that brought it
+                          onto the books, or after. Taken from the invoice until
+                          it is said otherwise, and flagged while it is. */}
+                      <td className="px-4 py-3">
+                        <input
+                          type="date"
+                          value={
+                            startsSet[r.expense.id] ??
+                            r.expense.subscription_start ??
+                            r.startDate.slice(0, 10)
+                          }
+                          onChange={(e) =>
+                            setStartsSet((v) => ({
+                              ...v,
+                              [r.expense.id]: e.target.value,
+                            }))
+                          }
+                          className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+                        />
+                        <div className="mt-0.5 text-xs text-neutral-400">
+                          {r.startIsChosen || startsSet[r.expense.id]
+                            ? r.schedule.length
+                              ? `to ${monthLabel(r.schedule[r.schedule.length - 1].period)}`
+                              : ""
+                            : "assumed from the invoice"}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums text-neutral-600">
                         {r.schedule.length ? rm(perMonth) : "—"}

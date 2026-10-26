@@ -29,6 +29,9 @@ export type AmortisationRow = {
   /** Account the monthly charge goes to, and whether the user set it. */
   expenseAccount: string | null;
   expenseAccountIsChosen: boolean;
+  /** First month of the term, and whether it was set rather than assumed. */
+  startDate: string;
+  startIsChosen: boolean;
   /** Months due up to the asked month that haven't been charged. */
   outstanding: MonthCharge[];
   outstandingTotal: number;
@@ -96,10 +99,14 @@ export async function amortisationRows(
   }
 
   return expenses.map((e) => {
+    // The term, not the invoice: taking the start from expense_date both
+    // mis-rates the monthly slice and runs the release past the end of the
+    // term when the two differ.
+    const startDate = e.subscription_start || e.expense_date;
     const schedule = amortisationSchedule(
       Number(e.amount),
       e.subscription_months,
-      e.expense_date,
+      startDate,
     );
     const mine = charges.filter((c) => c.expense_id === e.id);
     const chargedTotal = sumCharges(mine);
@@ -137,6 +144,8 @@ export async function amortisationRows(
       purchaseJournalId,
       expenseAccount: expenseAccount || null,
       expenseAccountIsChosen: !!e.amortisation_account,
+      startDate,
+      startIsChosen: !!e.subscription_start,
       outstanding,
       outstandingTotal: sumCharges(outstanding),
       blocked,

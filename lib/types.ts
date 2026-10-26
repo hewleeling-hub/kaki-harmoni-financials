@@ -76,8 +76,12 @@ export type Expense = {
   // Set only for cash paid straight from the tin (payer = 'petty_cash');
   // reimbursed purchases carry their PV number on the reimbursement row.
   pv_number: string | null;
-  // Term of a prepaid subscription, in months from expense_date. Null otherwise.
+  // Term of a prepaid subscription, in months. Null otherwise.
   subscription_months: number | null;
+  // First month of that term, when it is not the month of the invoice: a licence
+  // can commence before it reaches the books, and a renewal after. Null falls
+  // back to expense_date. The counterpart of depreciation_start on an asset.
+  subscription_start: string | null;
   // Account a subscription's monthly slice is charged to, once chosen.
   amortisation_account: string | null;
   // Fixed assets: useful life in months, when it was put to use, what it is
