@@ -3,6 +3,8 @@ import * as XLSX from "xlsx";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { computeReport, reportRange } from "@/lib/reports";
 import { loadStatements } from "@/lib/financialStatementsServer";
+import { loadFixedAssetRegister } from "@/lib/fixedAssetsServer";
+import { monthEnd, monthStart } from "@/lib/amortisation";
 import type { StatementLine, Total } from "@/lib/financialStatements";
 import { getSalesLedger } from "@/lib/sales";
 import { dayBounds, today, timeOfDay, gmt8Date } from "@/lib/format";
@@ -388,6 +390,106 @@ export async function GET(
         { name: "Occupancy %", rows: occupancy },
       ],
       `kaki-harmoni-report-${suffix}.xlsx`,
+    );
+  }
+
+  if (type === "assets") {
+    const monthParam = url.searchParams.get("month") || "";
+    const month = /^\d{4}-\d{2}$/.test(monthParam)
+      ? monthParam
+      : today().slice(0, 7);
+    const asAt = monthEnd(monthStart(`${month}-01`));
+    const register = await loadFixedAssetRegister(asAt);
+    if (!register) {
+      return NextResponse.json(
+        { error: "Could not read the fixed asset register" },
+        { status: 500 },
+      );
+    }
+
+    // One row per asset, class subtotals in line, so the sheet prints as the
+    // register rather than needing to be re-grouped in Excel.
+    const rows: Record<string, unknown>[] = [];
+    for (const cls of register.classes) {
+      for (const r of cls.rows) {
+        rows.push({
+          Class: `${cls.code} ${cls.name}`,
+          PO: r.poNumber ?? "",
+          Asset: r.description,
+          Vendor: r.vendor,
+          Purchased: r.purchaseDate,
+          "Cost (RM)": r.cost,
+          "Life (months)": r.lifeMonths,
+          "Depreciating from": r.startDate,
+          "Per month (RM)": r.monthlyCharge,
+          "Months charged": r.monthsCharged,
+          "Accumulated depreciation (RM)": r.accumulated,
+          "Net book value (RM)": r.netBookValue,
+        });
+      }
+      rows.push({
+        Class: `${cls.code} ${cls.name}`,
+        Asset: `${cls.name} total`,
+        "Cost (RM)": cls.cost,
+        "Per month (RM)": cls.monthlyCharge,
+        "Accumulated depreciation (RM)": cls.accumulated,
+        "Net book value (RM)": cls.netBookValue,
+      });
+    }
+    rows.push({
+      Asset: "TOTAL FIXED ASSETS",
+      "Cost (RM)": register.cost,
+      "Per month (RM)": register.monthlyCharge,
+      "Accumulated depreciation (RM)": register.accumulated,
+      "Net book value (RM)": register.netBookValue,
+    });
+
+    const summary = [
+      { Metric: "As at", Value: register.asAt },
+      { Metric: "Assets on the register", Value: register.assetCount },
+      { Metric: "Cost (RM)", Value: register.cost },
+      { Metric: "Accumulated depreciation (RM)", Value: register.accumulated },
+      { Metric: "Net book value (RM)", Value: register.netBookValue },
+      { Metric: "Charge for the month (RM)", Value: register.monthlyCharge },
+      { Metric: "Ledger cost — 15xx (RM)", Value: register.ledgerCost },
+      {
+        Metric: "Ledger accumulated depreciation — 16xx (RM)",
+        Value: register.ledgerAccumulated,
+      },
+      { Metric: "Cost difference (RM)", Value: register.costDifference },
+      {
+        Metric: "Accumulated depreciation difference (RM)",
+        Value: register.accumulatedDifference,
+      },
+      {
+        Metric: "Agrees with the ledger",
+        Value: register.agreesWithLedger ? "Yes" : "NO - investigate",
+      },
+    ];
+
+    const byClass = register.classes.map((c) => ({
+      Code: c.code,
+      Class: c.name,
+      Assets: c.rows.length,
+      "Accumulated account": c.accumulatedCode,
+      "Depreciation account": c.expenseCode,
+      "Cost (RM)": c.cost,
+      "Accumulated depreciation (RM)": c.accumulated,
+      "Net book value (RM)": c.netBookValue,
+      "Per month (RM)": c.monthlyCharge,
+      "Cost per ledger (RM)": c.ledgerCost,
+      "Accumulated per ledger (RM)": c.ledgerAccumulated,
+      "Cost difference (RM)": c.costDifference,
+      "Accumulated difference (RM)": c.accumulatedDifference,
+    }));
+
+    return workbookResponse(
+      [
+        { name: "Asset Register", rows },
+        { name: "By Class", rows: byClass },
+        { name: "Summary", rows: summary },
+      ],
+      `kaki-harmoni-fixed-assets-${month}.xlsx`,
     );
   }
 

@@ -16,7 +16,9 @@ import { spreadOverMonths, type MonthCharge } from "./amortisation";
  *
  * Both come straight from the chart's own naming, so there is nothing to guess:
  * 1630 Café Equipment is written down through 1630's accumulated account and
- * charged to 6830 Depreciation - Café Equipment.
+ * charged to 6830 Depreciation - Café Equipment. Every class has its own pair,
+ * so the balance sheet and the P&L both break depreciation down the same way:
+ * cost 15X0, accumulated 16X0, charge 68X0.
  */
 export const DEPRECIATION_ACCOUNTS_BY_ASSET: Record<
   string,
@@ -26,11 +28,11 @@ export const DEPRECIATION_ACCOUNTS_BY_ASSET: Record<
   "1520": { accumulated: "1620", expense: "6820" }, // Wellness Equipment
   "1530": { accumulated: "1630", expense: "6830" }, // Café Equipment
   "1540": { accumulated: "1640", expense: "6840" }, // Water System Equipment
-  "1550": { accumulated: "1650", expense: "6840" }, // Air Conditioning (6840 covers water and air-con)
-  "1560": { accumulated: "1660", expense: "6850" }, // Computer and Office Equipment
-  "1570": { accumulated: "1670", expense: "6850" }, // POS and Payment Equipment
-  "1580": { accumulated: "1670", expense: "6850" }, // CCTV and Security (1670 covers POS and security)
-  "1590": { accumulated: "1680", expense: "6860" }, // Renovation and Fit-Out
+  "1550": { accumulated: "1650", expense: "6850" }, // Air Conditioning and Ventilation
+  "1560": { accumulated: "1660", expense: "6860" }, // Computer and Office Equipment
+  "1570": { accumulated: "1670", expense: "6870" }, // POS and Payment Equipment
+  "1580": { accumulated: "1675", expense: "6875" }, // Security and Fire Equipment
+  "1590": { accumulated: "1680", expense: "6880" }, // Renovation and Fit-Out
 };
 
 export function depreciationAccountsFor(assetAccount: string | null | undefined) {
@@ -64,7 +66,7 @@ export const SUGGESTED_LIFE_MONTHS: Record<string, number> = {
   "1550": 36, // Air conditioning — cassette unit and piping, stays with the unit
   "1560": 60, // Computer and office equipment — moveable
   "1570": 60, // POS hardware — moveable
-  "1580": 36, // CCTV and security — wired into the premises
+  "1580": 36, // Security and fire — CCTV wired in, detectors fixed to the ceiling
   "1590": 36, // Renovation and fit-out — stays with the premises
 };
 

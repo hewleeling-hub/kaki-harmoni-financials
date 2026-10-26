@@ -27,6 +27,7 @@ const GROUPS: { href: string; label: string }[][] = [
     { href: "/ledger", label: "Ledger" },
     { href: "/amortisation", label: "Amortisation" },
     { href: "/depreciation", label: "Depreciation" },
+    { href: "/assets", label: "Fixed Assets" },
     { href: "/budget", label: "Budget" },
     { href: "/reports", label: "Reports" },
   ],

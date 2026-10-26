@@ -12,7 +12,8 @@ export function ExportButton({
     | "expenses"
     | "reimbursements"
     | "report"
-    | "sales";
+    | "sales"
+    | "assets";
   date?: string;
   params?: Record<string, string | undefined>;
   label?: string;
