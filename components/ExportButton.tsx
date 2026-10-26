@@ -13,7 +13,8 @@ export function ExportButton({
     | "reimbursements"
     | "report"
     | "sales"
-    | "assets";
+    | "assets"
+    | "prepayments";
   date?: string;
   params?: Record<string, string | undefined>;
   label?: string;

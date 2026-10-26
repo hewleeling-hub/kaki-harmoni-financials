@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeReport, reportRange } from "@/lib/reports";
 import { loadStatements } from "@/lib/financialStatementsServer";
 import { loadFixedAssetRegister } from "@/lib/fixedAssetsServer";
+import { loadPrepaymentRegister } from "@/lib/prepaymentsServer";
 import { monthEnd, monthStart } from "@/lib/amortisation";
 import type { StatementLine, Total } from "@/lib/financialStatements";
 import { getSalesLedger } from "@/lib/sales";
@@ -490,6 +491,88 @@ export async function GET(
         { name: "Summary", rows: summary },
       ],
       `kaki-harmoni-fixed-assets-${month}.xlsx`,
+    );
+  }
+
+  if (type === "prepayments") {
+    const monthParam = url.searchParams.get("month") || "";
+    const month = /^\d{4}-\d{2}$/.test(monthParam)
+      ? monthParam
+      : today().slice(0, 7);
+    const asAt = monthEnd(monthStart(`${month}-01`));
+    const register = await loadPrepaymentRegister(asAt);
+    if (!register) {
+      return NextResponse.json(
+        { error: "Could not read the prepayment register" },
+        { status: 500 },
+      );
+    }
+
+    const KIND: Record<string, string> = {
+      term: "Releases over its term",
+      timing: "Paid in advance",
+      deposit: "Refundable deposit",
+    };
+
+    const rows: Record<string, unknown>[] = [];
+    for (const g of register.groups) {
+      for (const r of g.rows) {
+        rows.push({
+          Account: `${g.code} ${g.name}`,
+          PO: r.poNumber ?? "",
+          Item: r.description,
+          Vendor: r.vendor,
+          Paid: r.paidDate,
+          "Amount (RM)": r.amount,
+          Kind: KIND[r.kind] ?? r.kind,
+          "Term (months)": r.termMonths ?? "",
+          Commences: r.commences ?? "",
+          Ends: r.ends ?? "",
+          "Per month (RM)": r.monthlyCharge,
+          "Months charged": r.termMonths ? r.monthsCharged : "",
+          "Charged to date (RM)": r.released,
+          "Carried forward (RM)": r.balance,
+          Note: r.note ?? "",
+        });
+      }
+      rows.push({
+        Account: `${g.code} ${g.name}`,
+        Item: `${g.name} total`,
+        "Amount (RM)": g.amount,
+        "Per month (RM)": g.monthlyCharge,
+        "Charged to date (RM)": g.released,
+        "Carried forward (RM)": g.balance,
+      });
+    }
+    rows.push({
+      Item: "TOTAL PREPAYMENTS AND DEPOSITS",
+      "Amount (RM)": register.amount,
+      "Per month (RM)": register.monthlyCharge,
+      "Charged to date (RM)": register.released,
+      "Carried forward (RM)": register.balance,
+    });
+
+    const summary = [
+      { Metric: "As at", Value: register.asAt },
+      { Metric: "Items on the register", Value: register.itemCount },
+      { Metric: "Paid (RM)", Value: register.amount },
+      { Metric: "Charged to date (RM)", Value: register.released },
+      { Metric: "Carried forward (RM)", Value: register.balance },
+      { Metric: "Charge for the month (RM)", Value: register.monthlyCharge },
+      { Metric: "Ledger — 13xx (RM)", Value: register.ledgerBalance },
+      { Metric: "Difference (RM)", Value: register.difference },
+      {
+        Metric: "Agrees with the ledger",
+        Value: register.agreesWithLedger ? "Yes" : "NO - investigate",
+      },
+    ];
+
+    return workbookResponse(
+      [
+        { name: "Prepayment Register", rows },
+        { name: "Summary", rows: summary },
+      ],
+      `kaki-harmoni-prepayments-${month}.xlsx`,
     );
   }
 
