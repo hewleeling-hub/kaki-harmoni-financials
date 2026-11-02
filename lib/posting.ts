@@ -326,13 +326,18 @@ export function amortisationAccountForPrepaid(
  *   essential_oils_and_salts → used in treatments (5110) or sold (5310)?
  *   operating_consumables  → cost of sales (5130) or general overhead?
  */
+// Where a class is charged when a stock take relieves it. These must be
+// postable leaf accounts: 5210, 5220 and 5230 are headers that subtotal the
+// leaves beneath them, and a journal cannot be posted to a header.
 export const COGS_ACCOUNT_BY_STOCK_CLASS: Record<string, string> = {
-  coffee_beans: "5210", // Coffee Beans Used
-  tea_and_beverage: "5220", // Milk and Beverage Ingredients Used
-  milk_and_chilled: "5220",
-  food: "5230", // Food and Snack Purchases
+  coffee_beans: "5211", // Coffee Beans Used
+  tea_and_beverage: "5222", // Beverage Ingredients
+  milk_and_chilled: "5221", // Milk
   retail_merchandise: "5320", // Merchandise Sold - Cost
-  packaging: "5240", // Takeaway Packaging Used
+  packaging: "5240", // Café Consumables and Packaging
+  // Food inventory covers bakery, ready-to-eat snacks and groceries alike, and
+  // those are three separate accounts. Guessing between them would misstate the
+  // product lines, so the account is left to be chosen on the take itself.
 };
 
 /** The inventory account a stock class sits in, for the credit side. */

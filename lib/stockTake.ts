@@ -78,6 +78,16 @@ export function stockTakeProblems(rows: StockTakeRow[]): StockTakeProblem[] {
         message: "No inventory account for this class — it can't be relieved.",
       });
     }
+    // Relieving stock needs somewhere to charge it as well as somewhere to take
+    // it from. Food is deliberately unmapped — bakery, snacks and groceries are
+    // three accounts and only the person counting knows which this was.
+    if (r.consumed > 0.005 && !r.cogsAccount) {
+      problems.push({
+        stock_class: r.stock_class,
+        message:
+          "No cost of sales account for this class — choose the account to charge the stock used to.",
+      });
+    }
   }
   return problems;
 }
