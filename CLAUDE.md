@@ -2,6 +2,12 @@
 
 Kaki Harmoni Financials is a tablet-first counter and bookkeeping system for a 4-chair foot-spa café that tracks chair sessions, splits RM40 bundle revenue, records multi-source expenses, and produces a daily cashflow report.
 
+## 📒 Bookkeeping in progress — read `docs/HANDOVER.md` first
+The books are live and part-closed. `docs/HANDOVER.md` holds the running state: the
+Supabase project ref to use (and the wrong one to avoid), the owner's standing
+instructions, the position at the last close, the open items and the numbering and
+posting conventions. Read it before touching accounting data or posting a journal.
+
 ## ⚠️ READ THIS BEFORE WRITING ANY CODE
 A complete, correct plan for this app is already committed in `/docs`. Do **not** start
 from the project name, the summary above, or your own assumptions — those will lead you to
