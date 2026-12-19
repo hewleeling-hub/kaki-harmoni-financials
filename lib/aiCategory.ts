@@ -68,6 +68,10 @@ const RULES: { category: (typeof EXPENSE_CATEGORIES)[number]; keywords: string[]
     keywords: ["petrol", "fuel", "shell", "petronas", "caltex", "bhp", "petron"],
   },
   {
+    category: "medical_expenses",
+    keywords: ["clinic", "klinik", "poliklinik", "doctor", "medical", "medication", "consultation", "pharmacy", "hospital"],
+  },
+  {
     category: "toll",
     keywords: ["toll", "touch n go", "touch 'n go", "tng", "smarttag", "smart tag", "plus highway"],
   },

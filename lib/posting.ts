@@ -141,6 +141,7 @@ const EXPENSE_ACCOUNT_BY_CATEGORY: Record<string, string> = {
   petrol: "6740",
   toll: "6740",
   meals: "6750", // Meals and Entertainment
+  medical_expenses: "6190", // Medical Expenses
   other: "6790", // Miscellaneous Administrative Expense
   // Deliberately unmapped, because the chart is more specific than the
   // category and guessing would misstate the P&L:
