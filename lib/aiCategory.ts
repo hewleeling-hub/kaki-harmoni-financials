@@ -6,6 +6,10 @@ import { EXPENSE_CATEGORIES } from "./constants";
 
 const RULES: { category: (typeof EXPENSE_CATEGORIES)[number]; keywords: string[] }[] = [
   {
+    category: "ice_cream",
+    keywords: ["ice cream", "ice-cream", "magnum", "cornetto", "wall's", "walls", "paddle pop"],
+  },
+  {
     category: "cost_of_goods",
     keywords: ["coffee", "bean", "milk", "syrup", "tea", "stock", "ingredient"],
   },

@@ -28,6 +28,7 @@ export const EXPENSE_CATEGORIES = [
   "towels_and_linen",
   "spa_consumables",
   "cost_of_goods",
+  "ice_cream",
   "operating_expenses",
   "maintenance",
   // Filters, descaler, lubricant, seals, spare washers — bought to keep the
