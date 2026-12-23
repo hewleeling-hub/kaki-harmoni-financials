@@ -4,35 +4,50 @@ import type { Account, Journal, JournalLine } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-// GET — recent journals with their lines attached.
+// GET — every journal with its lines attached. PostgREST caps a single
+// response at 1,000 rows, so both queries are paged; otherwise the ledger and
+// its trial balance silently drop journals and show "Out of balance".
+const PAGE = 1000;
+
 export async function GET() {
   const supabase = createAdminClient();
-  const { data: journals, error } = await supabase
-    .from("journals")
-    .select("*")
-    .order("entry_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error)
-    return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const ids = (journals ?? []).map((j) => j.id);
-  let lines: JournalLine[] = [];
-  if (ids.length) {
-    const { data } = await supabase
+  const journals: Journal[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("journals")
+      .select("*")
+      .order("entry_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error)
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    journals.push(...((data ?? []) as Journal[]));
+    if (!data || data.length < PAGE) break;
+  }
+
+  const lines: JournalLine[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
       .from("journal_lines")
       .select("*")
-      .in("journal_id", ids)
-      .order("line_no");
-    lines = (data ?? []) as JournalLine[];
+      .order("journal_id")
+      .order("line_no")
+      .range(from, from + PAGE - 1);
+    if (error)
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    lines.push(...((data ?? []) as JournalLine[]));
+    if (!data || data.length < PAGE) break;
   }
+
   const byJournal = new Map<string, JournalLine[]>();
   for (const l of lines) {
     const arr = byJournal.get(l.journal_id) ?? [];
     arr.push(l);
     byJournal.set(l.journal_id, arr);
   }
-  const out = (journals ?? []).map((j: Journal) => ({
+  const out = journals.map((j) => ({
     ...j,
     lines: byJournal.get(j.id) ?? [],
   }));

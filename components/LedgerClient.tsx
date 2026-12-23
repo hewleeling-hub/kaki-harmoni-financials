@@ -15,6 +15,7 @@ export function LedgerClient({ accounts }: { accounts: Account[] }) {
   const [formOpen, setFormOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const nameByCode = useMemo(
     () => new Map(accounts.map((a) => [a.code, a.name])),
@@ -52,6 +53,33 @@ export function LedgerClient({ accounts }: { accounts: Account[] }) {
   }, [journals, accounts]);
 
   const balanced = Math.abs(trial.totalDebit - trial.totalCredit) < 0.005;
+
+  // Search across JV number, date, narration, reference, account code or name,
+  // and any line amount (e.g. "6062.20" or "6,062.20").
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase().replace(/,/g, "");
+    if (!q || !journals) return journals;
+    return journals.filter((j) => {
+      const hay = [
+        j.jv_number,
+        j.entry_date,
+        j.memo,
+        j.reference,
+        j.source,
+        ...j.lines.flatMap((l) => [
+          l.account_code,
+          nameByCode.get(l.account_code),
+          l.memo,
+          Number(l.debit) ? Number(l.debit).toFixed(2) : "",
+          Number(l.credit) ? Number(l.credit).toFixed(2) : "",
+        ]),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return q.split(/\s+/).every((w) => hay.includes(w));
+    });
+  }, [journals, query, nameByCode]);
 
   async function reverse(id: string) {
     if (!confirm("Post a reversing entry for this journal?")) return;
@@ -158,14 +186,33 @@ export function LedgerClient({ accounts }: { accounts: Account[] }) {
 
       {/* Journals */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-5">
-        <h2 className="mb-3 font-semibold">Journal Entries</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Journal Entries</h2>
+          <div className="flex items-center gap-2">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search JV no., narration, account, amount…"
+              className="w-72 rounded-md border border-neutral-300 px-3 py-1.5 text-sm"
+            />
+            {journals && (
+              <span className="text-xs text-neutral-500">
+                {query.trim() ? `${shown?.length ?? 0} of ` : ""}
+                {journals.length} journals
+              </span>
+            )}
+          </div>
+        </div>
         {!journals ? (
           <p className="text-sm text-neutral-500">Loading…</p>
         ) : journals.length === 0 ? (
           <p className="text-sm text-neutral-500">No journals posted yet.</p>
+        ) : shown && shown.length === 0 ? (
+          <p className="text-sm text-neutral-500">No journals match “{query}”.</p>
         ) : (
           <div className="space-y-3">
-            {journals.map((j) => {
+            {(shown ?? []).map((j) => {
               const total = j.lines.reduce((a, l) => a + Number(l.debit), 0);
               const isReversal = j.source === "reversal";
               return (
